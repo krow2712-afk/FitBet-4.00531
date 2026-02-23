@@ -1,0 +1,1051 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FitBet — прототип веб-интерфейса</title>
+<style>
+  :root{
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --muted: #6b7280;
+    --blue: #2563eb;   /* стабильность, контроль */
+    --green:#16a34a;   /* успех, здоровье */
+    --red:  #dc2626;   /* предупреждение */
+    --gray: #e6eef8;
+    --glass: rgba(255,255,255,0.7);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background: linear-gradient(180deg, #f4f7fc 0%, var(--bg) 100%);
+    color:#0f172a;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    min-height:100vh;
+  }
+
+  /* Layout */
+  .app{
+    display:grid;
+    grid-template-columns: 260px 1fr;
+    gap:24px;
+    padding:28px;
+    max-width:1200px;
+    margin:24px auto;
+  }
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr; padding:16px}
+    nav{order:2}
+    main{order:1}
+  }
+
+  /* Sidebar */
+  nav{
+    background:var(--card);
+    border-radius:12px;
+    padding:18px;
+    box-shadow:0 6px 18px rgba(16,24,40,0.06);
+    height:calc(100vh - 96px);
+    position:sticky;
+    top:24px;
+    overflow:auto;
+  }
+  .brand{
+    display:flex; gap:12px; align-items:center; margin-bottom:14px;
+  }
+  .logo{
+    width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--green));
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;
+  }
+  .brand h1{font-size:16px;margin:0}
+  .nav-list{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;color:var(--muted);cursor:pointer;
+    text-decoration:none;font-weight:600;font-size:14px;
+  }
+  .nav-item.active, .nav-item:hover{
+    background:linear-gradient(90deg, rgba(37,99,235,0.08), rgba(22,163,74,0.04));
+    color:var(--blue);
+  }
+  .small{font-size:12px;color:var(--muted);margin-top:18px}
+
+  /* Main content */
+  main{
+    min-height:60vh;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap:18px;
+  }
+  @media (max-width:900px){ .grid{grid-template-columns:1fr} }
+
+  .card{
+    background:var(--card);
+    border-radius:12px;
+    padding:16px;
+    box-shadow:0 6px 16px rgba(12,20,40,0.04);
+  }
+  .card h2{margin:0 0 10px 0;font-size:16px}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* Progress bar */
+  .progress{
+    height:12px;background:var(--gray);border-radius:8px;overflow:hidden;
+  }
+  .progress > b{
+    display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--green));
+  }
+
+  /* Form elements */
+  label{display:block;font-size:13px;margin:8px 0 6px}
+  input[type="number"], input[type="text"], select{
+    width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef8;background:transparent;
+    font-size:14px;
+  }
+  button{
+    padding:10px 14px;border-radius:8px;border:0;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;
+  }
+  button.ghost{background:transparent;border:1px solid var(--gray);color:var(--muted);font-weight:600}
+
+  /* camera */
+  #camPreview{width:100%;border-radius:8px;background:#111;height:200px;display:flex;align-items:center;justify-content:center;color:#fff}
+  .photo-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .photo-list img{height:80px;border-radius:6px;object-fit:cover;border:1px solid #e9eef8}
+
+  /* analytics */
+  .chart{
+    width:100%;height:140px;background:linear-gradient(180deg,#fbfdff,#f6f8fb);
+    border-radius:8px;padding:10px;
+  }
+
+  /* wallet */
+  .wallet-row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .stat{font-weight:800;font-size:20px}
+
+  footer{margin-top:18px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <nav>
+    <div class="brand">
+      <div class="logo">FB</div>
+      <div>
+        <h1>FitBet</h1>
+        <div class="muted" style="font-size:12px">Мотивация через результат</div>
+      </div>
+    </div>
+
+    <div class="nav-list" role="navigation" aria-label="main">
+      <a class="nav-item" data-section="about">О проекте</a>
+
+      <a class="nav-item active" data-section="home">Главная</a>
+      <a class="nav-item" data-section="goal">Цель</a>
+      <a class="nav-item" data-section="camera">Камера</a>
+      <a class="nav-item" data-section="workout">Тренировки</a>
+      <a class="nav-item" data-section="nutrition">Питание</a>
+      <a class="nav-item" data-section="wallet">Кошелёк</a>
+      <a class="nav-item" data-section="community">Сообщество</a>
+      <a class="nav-item" data-section="profile">Профиль</a>
+      <a class="nav-item" data-section="analytics">Аналитика</a>
+      <a class="nav-item" data-section="settings">Настройки</a>
+    </div>
+
+    
+  </nav>
+
+  <main>
+<section class="card" id="about" style="display:none">
+  <h2>О проекте FitBet</h2>
+
+  <p class="muted">
+    FitBet — мотивационная цифровая платформа для достижения целей в области
+    снижения веса с использованием механизма личной финансовой ответственности.
+  </p>
+
+  <h3 style="margin-top:14px">Проблема</h3>
+  <p class="muted">
+    Большинство людей прекращают соблюдать диеты и заниматься физической
+    активностью уже через 1–2 недели после начала. Основной причиной
+    является недостаток устойчивой мотивации и самодисциплины.
+  </p>
+
+  <h3 style="margin-top:14px">Решение</h3>
+  <p class="muted">
+    FitBet предлагает превратить процесс снижения веса в структурированный
+    челлендж с финансовым стимулом, где пользователь несёт ответственность
+    за выполнение поставленной цели.
+  </p>
+
+  <h3 style="margin-top:14px">Принцип работы</h3>
+  <ol class="muted">
+    <li>Пользователь задаёт целевой вес и срок достижения результата.</li>
+    <li>Вносит депозит, подтверждающий серьёзность намерений.</li>
+    <li>При достижении цели депозит возвращается с бонусным вознаграждением.</li>
+    <li>При недостижении цели внесённые средства остаются в системе.</li>
+  </ol>
+
+  <h3 style="margin-top:14px">Ключевая особенность</h3>
+  <ul class="muted">
+    <li>Финансовая ответственность как инструмент мотивации.</li>
+    <li>Деньги выступают в роли внешнего механизма самоконтроля.</li>
+    <li>Вознаграждение за достижение личного результата.</li>
+  </ul>
+
+  <h3 style="margin-top:14px">Модель монетизации</h3>
+  <ul class="muted">
+    <li>Средства пользователей, не достигших заявленных целей.</li>
+    <li>Партнёрские программы с фитнес-индустрией и производителями умных устройств.</li>
+    <li>Премиум-подписка с расширенными возможностями.</li>
+  </ul>
+
+  <h3 style="margin-top:14px">Целевая аудитория</h3>
+  <ul class="muted">
+    <li>Пользователи 18–40 лет, заинтересованные в снижении веса.</li>
+    <li>Люди, мотивируемые соревновательным и челлендж-форматом.</li>
+    <li>Пользователи, ищущие дополнительную дисциплину и контроль.</li>
+  </ul>
+
+  <h3 style="margin-top:14px">Перспективы развития</h3>
+  <ul class="muted">
+    <li>Интеграция с фитнес-трекерами и умными весами.</li>
+    <li>Соревнования и рейтинги пользователей.</li>
+    <li>Социальная платформа внутри приложения.</li>
+  </ul>
+
+  <p class="muted" style="margin-top:14px">
+    Все данные хранятся локально в браузере пользователя. Проект носит демонстрационный характер.
+    version 9.003
+  </p>
+</section>
+
+    <!-- Home -->
+    
+    <section class="card" id="home">
+      <h2>Главная</h2>
+      <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+          <div class="muted">Текущий прогресс</div>
+          <div style="display:flex;gap:12px;align-items:center;margin-top:8px">
+            <div style="flex:1">
+              <div class="progress" aria-hidden="true"><b id="progressBar" style="width:0%"></b></div>
+              <div class="muted" style="margin-top:8px">Осталось до цели: <span id="leftKg">—</span> кг</div>
+            </div>
+            <div style="width:140px;text-align:right">
+              <div class="muted">Текущий вес</div>
+              <div class="stat" id="curWeight">— кг</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="width:320px" class="card">
+          <div class="muted">Быстрые действия</div>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+            <button id="btnAddWeight">Ввести вес</button>
+            <button id="btnOpenCamera" class="ghost">Открыть камеру</button>
+            <button id="btnViewGoal" class="ghost">Просмотреть цель</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px" class="grid">
+        <div class="card">
+          <h2>Последние фотографии</h2>
+          <div class="photo-list" id="photosPreview">
+            <div class="muted">Нет фото</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Финансы</h2>
+          <div class="wallet-row">
+            <div>
+              <div class="muted">Текущий депозит</div>
+              <div class="stat" id="walletAmountHome">0</div>
+            </div>
+            <div>
+              <div class="muted">Статус цели</div>
+              <div id="goalStatus" class="muted">Нет активной цели</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <h2>Достижения</h2>
+        <div id="achievements" class="muted">
+          Пока нет достижений
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Goal -->
+    <section class="card" id="goal" style="display:none">
+      <h2>Цель</h2>
+      <div class="muted">Настройте цель по снижению веса и вклад (депозит) в неё.</div>
+
+      <div style="display:grid;grid-template-columns:1fr 220px;gap:12px;margin-top:12px">
+        <div>
+          <label>Текущий вес (кг)</label>
+          <input type="number" id="inputCur" min="1" step="0.1" />
+          <label>Целевой вес (кг)</label>
+          <input type="number" id="inputTarget" min="1" step="0.1" />
+          <label>Срок (дней)</label>
+          <input type="number" id="inputDays" min="1" />
+          <label>Комментарий (необязательно)</label>
+          <input type="text" id="inputNote" placeholder="Например: сбросить к лету" />
+        </div>
+
+        <div>
+          <label>Депозит (₸)</label>
+          <input type="number" id="inputDeposit" min="0" step="100" />
+          <div style="margin-top:8px">
+            <button id="btnCreateGoal">Создать цель</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="muted">Риск/Вознаграждение</div>
+            <div id="rewardPreview" style="margin-top:6px">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px" id="activeGoalCard" class="card" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="muted">Активная цель</div>
+            <div id="goalSummary" style="font-weight:800"></div>
+            <div class="muted" id="goalNote"></div>
+            <div style="margin-top:6px" class="muted">Срок до: <span id="goalUntil"></span></div>
+          </div>
+          <div style="text-align:right">
+            <div class="muted">Депозит</div>
+            <div class="stat" id="goalDeposit">0</div>
+            <div style="margin-top:6px">
+              <button id="btnCheckGoal" class="ghost">Проверить цель</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Camera -->
+    <section class="card" id="camera" style="display:none">
+      <h2>Камера — фиксация прогресса</h2>
+      <div class="muted">Сделайте фото для подтверждения внешних изменений (до/после).</div>
+
+      <div style="display:grid;grid-template-columns:1fr 240px;gap:12px;margin-top:12px">
+        <div>
+          <div id="camPreview">Камера не включена</div>
+          <div style="margin-top:8px">
+            <button id="btnStartCam" class="ghost">Включить камеру</button>
+            <button id="btnSnap" disabled>Сделать фото</button>
+            <button id="btnStopCam" class="ghost" disabled>Выключить</button>
+          </div>
+        </div>
+
+        <div>
+ <label class="muted">Режим съёмки</label>
+<select id="photoMode">
+  <option value="before">Фото «До»</option>
+  <option value="after">Фото «После»</option>
+</select>
+
+<div style="margin-top:12px">
+  <div class="muted">Фото «До»</div>
+  <div class="photo-list" id="photoBefore"></div>
+</div>
+
+<div style="margin-top:12px">
+  <div class="muted">Фото «После»</div>
+  <div class="photo-list" id="photoAfter"></div>
+</div>
+</div>
+
+      </div>
+    </section>
+
+    <!-- Workouts -->
+    <section class="card" id="workout" style="display:none">
+      <h2>Тренировки</h2>
+      <div class="muted">Готовые планы, рекомендации и видео (демонстрационный контент).</div>
+      <div style="margin-top:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
+        <div class="card">
+          <h3 style="margin:0 0 6px 0">Начальный уровень</h3>
+          <div class="muted">3 тренировки в неделю, упор на кардио и базовые упражнения.</div>
+          <div style="margin-top:8px"><button>Выбрать</button></div>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 6px 0">Средний уровень</h3>
+          <div class="muted">4 тренировки в неделю, интервальные тренировки и силовые элементы.</div>
+          <div style="margin-top:8px"><button>Выбрать</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Nutrition -->
+    <section class="card" id="nutrition" style="display:none">
+      <h2>Питание</h2>
+      <div class="muted">Дневник, база продуктов и подсчёт калорий (минимальный прототип).</div>
+      <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+          <label>Добавить продукт (название)</label>
+          <input type="text" id="foodName" placeholder="Банан" />
+          <label>Калории</label>
+          <input type="number" id="foodCals" />
+          <div style="margin-top:8px"><button id="btnAddFood">Добавить</button></div>
+        </div>
+        <div style="width:320px">
+          <div class="muted">Дневной баланс</div>
+          <div id="dailyCals" style="font-weight:800;font-size:20px;margin-top:8px">0 ккал</div>
+        </div>
+      </div>
+      <div style="margin-top:12px" id="foodList"></div>
+    </section>
+
+    <!-- Wallet -->
+    <section class="card" id="wallet" style="display:none">
+  <h2>Кошелёк</h2>
+
+  <div class="muted">
+    Отображается текущий баланс и история операций.
+  </div>
+
+  <div style="margin-top:16px" class="card">
+    <div class="muted">Текущий баланс</div>
+    <div class="stat" id="walletAmount">0 ₸</div>
+  </div>
+
+  <div style="margin-top:16px" class="card">
+    <div class="muted" style="margin-bottom:6px">Для пополнения баланса</div>
+    <div style="font-weight:600">
+      MasterCard +7 (777) ...<br>
+      KZcard     +7 (777) ...<br>
+      RusCard    +7 (777) ...<br>
+    </div>
+    <div class="muted" style="margin-top:6px">
+      После перевода средства отобразятся вручную (демо).
+    </div>
+  </div>
+
+  <div style="margin-top:16px">
+    <div class="muted">История операций</div>
+    <div id="txList" style="margin-top:8px"></div>
+  </div>
+
+  <p class="muted" style="margin-top:16px">
+    Внимание: данный раздел является демонстрационной версией.
+    Финансовые операции не осуществляются.
+  </p>
+</section>
+
+
+
+    <!-- Community -->
+    <section class="card" id="community" style="display:none">
+      <h2>Сообщество</h2>
+      <div class="muted">Челленджи, таблицы лидеров и группы по интересам (демо).</div>
+      <div style="margin-top:12px;display:flex;gap:12px">
+        <div style="flex:1">
+          <div class="muted">Текущие челленджи</div>
+          <ul style="margin-top:8px">
+            <li>Сбросить 3 кг за 30 дней — открытый челлендж</li>
+            <li>Интервальная неделя — 7 дней HIIT</li>
+          </ul>
+        </div>
+        <div style="width:280px">
+          <div class="muted">Таблица лидеров</div>
+          <ol style="margin-top:8px">
+            <li>Пользователь A — 6% прогресса</li>
+            <li>Пользователь B — 4% прогресса</li>
+            <li>Пользователь C — 3% прогресса</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Profile -->
+    <section class="card" id="profile" style="display:none">
+      <h2>Профиль</h2>
+      <div class="muted">Личные данные и подключённые устройства.</div>
+      <div style="margin-top:12px;display:grid;grid-template-columns:1fr 220px;gap:12px">
+        <div>
+          <label>Имя</label><input type="text" id="profileName" placeholder="Иван" />
+          <label>Возраст</label><input type="number" id="profileAge" />
+          <label>Пол</label>
+          <select id="profileGender"><option value="">—</option><option>М</option><option>Ж</option></select>
+        </div>
+        <div>
+          <div class="muted">Подключённые устройства</div>
+          <div style="margin-top:8px">
+            <label><input type="checkbox" id="devScale" /> умные весы</label><br/>
+            <label><input type="checkbox" id="devTracker" /> фитнес-трекер</label>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:10px"><button id="btnSaveProfile">Сохранить профиль</button></div>
+    </section>
+
+    <!-- Analytics -->
+    <section class="card" id="analytics" style="display:none">
+      <h2>Аналитика</h2>
+      <div class="muted">Динамика веса и прогноз достижения цели.</div>
+      <div style="margin-top:12px" class="chart" id="chartArea">
+        <!-- svg chart will be drawn by JS -->
+      </div>
+      <div style="margin-top:10px" id="analyticsText" class="muted"></div>
+    </section>
+
+    <!-- Settings (placeholder) -->
+    <section class="card" id="settings" style="display:none">
+      <div style="margin-top:16px">
+  <button id="btnResetAll" style="background:#dc2626">
+    Полный сброс данных
+  </button>
+  <div class="muted" style="margin-top:6px">
+    Удалит все фото, цели, профиль, депозит и историю (локально).
+  </div>
+</div>
+
+      <h2>Настройки</h2>
+      <div class="muted">Безопасность и общие опции приложения.</div>
+      <div style="margin-top:12px">
+        <label><input type="checkbox" id="opt2fa" /> Включить двухфакторную аутентификацию (демо)</label>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+
+/*
+  FitBet — SPA prototype logic.
+  Вся логика использует localStorage для демонстрации.
+*/
+
+/* --- Utilities --- */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => document.querySelectorAll(sel);
+const storage = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null } },
+  set(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+};
+
+/* --- Navigation --- */
+const navItems = document.querySelectorAll('.nav-item');
+navItems.forEach(it => {
+  it.addEventListener('click', () => {
+    navItems.forEach(n=>n.classList.remove('active'));
+    it.classList.add('active');
+    showSection(it.dataset.section);
+  });
+});
+function showSection(id){
+  document.querySelectorAll('main section').forEach(s =>
+    s.style.display = s.id === id ? '' : 'none'
+  );
+
+  if(id === 'camera'){
+    renderPhotoList();
+  }
+
+  refreshUI();
+}
+
+
+/* --- App state --- */
+let state = storage.get('fitbet_state') || {
+  goal: null,           // {startWeight, targetWeight, days, deposit, note, startDate}
+  weights: [],          // [{date, weight}]
+  photos: {
+  before: [],
+  after: []
+},
+           // data URLs
+  wallet: {balance:0, tx:[]},
+  profile: {}
+};
+
+/* --- Rendering / UI helpers --- */
+function refreshUI(){$('#photosPreview').innerHTML = '';
+const allPhotos = [
+  ...state.photos.before,
+  ...state.photos.after
+];
+
+
+
+if(allPhotos.length){
+  allPhotos.slice(-4).forEach(data => {
+    const img = document.createElement('img');
+    img.src = data;
+    $('#photosPreview').appendChild(img);
+  });
+} else {
+  $('#photosPreview').innerHTML = '<div class="muted">Нет фото</div>';
+}
+
+  // progress bar and left kg
+
+  if(state.goal){
+  const g = state.goal;
+
+  const last = state.weights.length
+    ? state.weights[state.weights.length - 1].weight
+    : g.startWeight;
+
+  const cur = last;
+
+  const total = Math.max(0, g.startWeight - g.targetWeight);
+  const done = Math.max(0, g.startWeight - cur);
+  const percent = total ? Math.min(100, Math.round(done / total * 100)) : 0;
+  window.currentPercent = percent;
+
+
+  $('#progressBar').style.width = percent + '%';
+  $('#leftKg').textContent = Math.max(0, (cur - g.targetWeight).toFixed(1));
+  $('#curWeight').textContent = cur + ' кг';
+
+  $('#goalStatus').textContent = 'Активна';
+  $('#activeGoalCard').hidden = false;
+  $('#goalSummary').textContent = `${g.startWeight} → ${g.targetWeight} кг за ${g.days} дней`;
+  $('#goalNote').textContent = g.note || '';
+
+  const until = new Date(g.startDate);
+  until.setDate(until.getDate() + g.days);
+  $('#goalUntil').textContent = until.toLocaleDateString();
+  $('#goalDeposit').textContent = g.deposit + ' ₸';
+} else {
+  $('#progressBar').style.width = '0%';
+  $('#leftKg').textContent = '—';
+  $('#curWeight').textContent = '— кг';
+  $('#goalStatus').textContent = 'Нет активной цели';
+  $('#activeGoalCard').hidden = true;
+}
+
+
+  // transactions
+  $('#txList').innerHTML = '';
+  if(state.wallet.tx.length){
+    state.wallet.tx.slice().reverse().forEach(t=>{
+      const d = document.createElement('div'); d.className='muted'; d.style.marginBottom='6px';
+      d.textContent = `${new Date(t.date).toLocaleString()} — ${t.amount} ₸ — ${t.note || t.type}`;
+      $('#txList').appendChild(d);
+    });
+  } else {
+    $('#txList').innerHTML = '<div class="muted">Транзакции отсутствуют</div>';
+  }
+
+  // food
+  const totalCals = storage.get('fitbet_food')?.reduce((s,f)=>s+f.cals,0) || 0;
+  $('#dailyCals').textContent = totalCals + ' ккал';
+  const foodList = storage.get('fitbet_food') || [];
+  $('#foodList').innerHTML = '';
+  if(foodList.length){
+    foodList.forEach(f => {
+      const el = document.createElement('div'); el.className='muted'; el.style.marginBottom='6px';
+      el.textContent = `${f.name} — ${f.cals} ккал`;
+      $('#foodList').appendChild(el);
+    });
+  } else {
+    $('#foodList').innerHTML = '<div class="muted">Список продуктов пуст</div>';
+  }
+
+  // analytics
+  drawChart();
+  updateAnalyticsText();
+  $('#walletAmountHome').textContent = state.wallet.balance + ' ₸';
+$('#walletAmount').textContent = state.wallet.balance + ' ₸';
+updateAchievements(window.currentPercent || 0);
+
+
+
+}
+
+/* --- Goal creation and checks --- */
+$('#btnCreateGoal').addEventListener('click', () => {
+  const start = parseFloat($('#inputCur').value);
+  const target = parseFloat($('#inputTarget').value);
+  const days = parseInt($('#inputDays').value,10);
+  const deposit = parseInt($('#inputDeposit').value,10) || 0;
+  const note = $('#inputNote').value || '';
+  if(!start || !target || !days || target >= start){
+    alert('Проверьте значения: начальный вес, целевой вес (меньше текущего) и срок.');
+    return;
+  }
+  const g = {
+    startWeight: start,
+    targetWeight: target,
+    days: days,
+    deposit: deposit,
+    note: note,
+    startDate: (new Date()).toISOString()
+  };
+  state.goal = g;
+  // add starting weight if not present
+  if(!state.weights.length) state.weights.push({date:new Date().toISOString(), weight: start});
+  // withdraw deposit to wallet (lock)
+  if(deposit>0){
+    // DEMO: депозит отображается в балансе, но считается замороженным
+
+    state.wallet.balance += deposit; // for prototype we just increase wallet balance to reflect deposit
+    state.wallet.tx.push({date:new Date().toISOString(), amount:deposit, type:'deposit', note:'Вклад в цель'});
+  }
+  saveState();
+  alert('Цель создана. Депозит принят (демо).');
+  refreshUI();
+});
+function updateAchievements(percent){
+  const box = document.getElementById('achievements');
+
+  if(!state.goal){
+    box.innerHTML = 'Пока нет достижений';
+    return;
+  }
+
+  let badges = [];
+
+  if(percent >= 25) badges.push('🥉 Первый шаг — 25%');
+  if(percent >= 50) badges.push('🥈 На полпути — 50%');
+  if(percent >= 75) badges.push('🥇 Почти у цели — 75%');
+  if(percent >= 100) badges.push('🏆 Цель достигнута!');
+
+  if(badges.length){
+    box.innerHTML = badges.join('<br>');
+  } else {
+    box.innerHTML = 'Достижения появятся при прогрессе 25%';
+  }
+}
+
+$('#btnCheckGoal').addEventListener('click', () => {
+  if(!state.goal){ alert('Нет активной цели'); return; }
+  const last = state.weights.length ? state.weights[state.weights.length-1].weight : null;
+  if(last === null){ alert('Нет данных о текущем весе'); return; }
+  if(last <= state.goal.targetWeight){
+    // success
+    const bonus = Math.round(state.goal.deposit * 0.1); // небольшая бонусная формула
+    state.wallet.balance += bonus;
+    state.wallet.tx.push({date:new Date().toISOString(), amount:bonus, type:'bonus', note:'Бонус за достижение цели'});
+    alert('Поздравляем! Цель достигнута. Депозит возвращён + бонус (демо).');
+    state.goal = null;
+    saveState();
+    refreshUI();
+  } else {
+    // failed
+    alert('Цель не достигнута. Депозит удержан сервисом (демо).');
+    // for demo, deposit remains in balance
+    state.goal = null;
+    saveState();
+    refreshUI();
+  }
+});
+
+/* --- Weight input --- */
+$('#btnAddWeight').addEventListener('click', () => {
+  const val = prompt('Введите текущий вес (кг):');
+  const w = parseFloat(val);
+  if(!w || w<=0){ alert('Неверное значение'); return; }
+  state.weights.push({date:new Date().toISOString(), weight: w});
+  saveState();
+  refreshUI();
+});
+
+/* --- Camera: getUserMedia --- */
+let streamRef = null;
+const videoEl = document.createElement('video');
+videoEl.autoplay = true;
+videoEl.playsInline = true;
+videoEl.muted = true; // ❗ ОБЯЗАТЕЛЬНО
+
+videoEl.style.width='100%';
+videoEl.style.height='100%';
+videoEl.style.objectFit='cover';
+$('#btnStartCam').addEventListener('click', async () => {
+  try{
+    const s = await navigator.mediaDevices.getUserMedia({video:true});
+    streamRef = s;
+    videoEl.srcObject = s;
+
+    $('#camPreview').innerHTML = '';
+    $('#camPreview').appendChild(videoEl);
+
+    videoEl.onloadedmetadata = async () => {
+      await videoEl.play(); // ← ВОТ ОНА, НУЖНАЯ СТРОКА
+      $('#btnSnap').disabled = false;
+    };
+
+    $('#btnStopCam').disabled = false;
+  }catch(e){
+    alert('Камера недоступна: ' + e.message);
+  }
+});
+$('#btnStopCam').addEventListener('click', () => {
+  if(streamRef){
+    streamRef.getTracks().forEach(t=>t.stop());
+    streamRef = null;
+    $('#camPreview').textContent = 'Камера не включена';
+    $('#btnSnap').disabled = true;
+    $('#btnStopCam').disabled = true;
+  }
+});
+$('#btnSnap').addEventListener('click', () => {
+if (!streamRef || !videoEl.videoWidth || !videoEl.videoHeight) {
+  alert('Камера ещё не готова, попробуйте снова');
+  return;
+}
+
+  const canvas = document.createElement('canvas');
+
+  // 🔽 УМЕНЬШАЕМ РАЗРЕШЕНИЕ
+  const MAX_WIDTH = 640;
+  const scale = MAX_WIDTH / videoEl.videoWidth;
+
+  canvas.width = MAX_WIDTH;
+  canvas.height = videoEl.videoHeight * scale;
+
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+  // 🔽 СИЛЬНЕЕ СЖАТИЕ
+  const data = canvas.toDataURL('image/jpeg', 0.5);
+  const mode = $('#photoMode').value;
+
+  state.photos[mode].push(data);
+
+  saveState();
+  renderPhotoList();
+  refreshUI();
+});
+
+
+function renderPhotoList(){
+  document.getElementById('photoBefore').innerHTML = '';
+  document.getElementById('photoAfter').innerHTML = '';
+
+  state.photos.before.forEach(p => {
+    const img = document.createElement('img');
+    img.src = p;
+    document.getElementById('photoBefore').appendChild(img);
+  });
+
+  state.photos.after.forEach(p => {
+    const img = document.createElement('img');
+    img.src = p;
+    document.getElementById('photoAfter').appendChild(img);
+  });
+}
+
+
+/* --- Camera shortcut buttons --- */
+$('#btnOpenCamera').addEventListener('click', ()=>{ document.querySelector('.nav-item[data-section="camera"]').click(); $('#btnStartCam').click(); });
+$('#btnViewGoal').addEventListener('click', ()=>{ document.querySelector('.nav-item[data-section="goal"]').click(); });
+
+/* --- Food / Nutrition --- */
+$('#btnAddFood').addEventListener('click', ()=>{
+  const name = $('#foodName').value.trim();
+  const cals = parseInt($('#foodCals').value,10);
+  if(!name || !cals){ alert('Введите название и калории'); return; }
+  const list = storage.get('fitbet_food') || [];
+  list.push({name, cals, date:new Date().toISOString()});
+  storage.set('fitbet_food', list);
+  $('#foodName').value=''; $('#foodCals').value='';
+  refreshUI();
+});
+
+/* --- Profile --- */
+$('#btnSaveProfile').addEventListener('click', ()=>{
+  state.profile = {
+    name: $('#profileName').value || '',
+    age: parseInt($('#profileAge').value,10) || null,
+    gender: $('#profileGender').value || '',
+    devScale: $('#devScale').checked,
+    devTracker: $('#devTracker').checked
+  };
+  saveState();
+  alert('Профиль сохранён (локально).');
+});
+
+/* --- Simple analytics / charting using SVG --- */
+function drawChart(){
+  const area = $('#chartArea');
+  area.innerHTML = '';
+  const w = area.clientWidth - 20;
+  const h = 120;
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  if(state.weights.length < 2){
+    const t = document.createElementNS(svgNS,'text');
+    t.setAttribute('x', w/2); t.setAttribute('y', h/2); t.setAttribute('text-anchor','middle');
+    t.setAttribute('fill','#6b7280'); t.setAttribute('font-size',14); t.textContent = 'Недостаточно данных для графика';
+    svg.appendChild(t);
+    area.appendChild(svg);
+    return;
+  }
+  // prepare points
+  const data = state.weights.map(wt => ({x: new Date(wt.date).getTime(), y: wt.weight}));
+  const minY = Math.min(...data.map(d=>d.y)) - 1;
+  const maxY = Math.max(...data.map(d=>d.y)) + 1;
+  const minX = Math.min(...data.map(d=>d.x));
+  const maxX = Math.max(...data.map(d=>d.x));
+  const normX = x => ( (x - minX) / (maxX - minX) ) * (w - 40) + 20;
+  const normY = y => (1 - (y - minY) / (maxY - minY)) * (h - 20) + 10;
+  // polyline
+  const poly = document.createElementNS(svgNS,'polyline'); 
+  poly.setAttribute('fill','none');
+  poly.setAttribute('stroke','url(#gradLine)');
+  poly.setAttribute('stroke-width','2');
+  const points = data.map(d => `${normX(d.x)},${normY(d.y)}`).join(' ');
+  poly.setAttribute('points', points);
+  // gradient
+  const defs = document.createElementNS(svgNS,'defs');
+  const linGrad = document.createElementNS(svgNS,'linearGradient');
+  linGrad.setAttribute('id','gradLine'); linGrad.setAttribute('x1','0%'); linGrad.setAttribute('x2','100%');
+  const stop1 = document.createElementNS(svgNS,'stop'); stop1.setAttribute('offset','0%'); stop1.setAttribute('stop-color','#2563eb');
+  const stop2 = document.createElementNS(svgNS,'stop'); stop2.setAttribute('offset','100%'); stop2.setAttribute('stop-color','#16a34a');
+  linGrad.appendChild(stop1); linGrad.appendChild(stop2);
+  defs.appendChild(linGrad);
+  svg.appendChild(defs);
+  // axes and points
+  data.forEach(d=>{
+    const cx = normX(d.x), cy = normY(d.y);
+    const circle = document.createElementNS(svgNS,'circle');
+    circle.setAttribute('cx',cx); circle.setAttribute('cy',cy); circle.setAttribute('r',3); circle.setAttribute('fill','#0f172a');
+    svg.appendChild(circle);
+  });
+  svg.appendChild(poly);
+  area.appendChild(svg);
+}
+
+/* --- Analytics text summary --- */
+function updateAnalyticsText(){
+  const text = $('#analyticsText');
+  if(state.weights.length < 2){ text.textContent = 'Недостаточно данных для прогнозов.'; return; }
+  const first = state.weights[0].weight;
+  const last = state.weights[state.weights.length-1].weight;
+  const diff = (first - last).toFixed(1);
+  text.textContent = `Изменение с первого замера: ${diff} кг. Последняя запись: ${last} кг.`;
+}
+
+/* --- Save / Load --- */
+function saveState(){ storage.set('fitbet_state', state); }
+window.addEventListener('beforeunload', saveState);
+
+/* --- Init --- */
+function init(){
+  // fill last values into goal form
+  $('#inputCur').value = state.weights.length ? state.weights[state.weights.length-1].weight : '';
+  if(state.goal){
+    $('#inputCur').value = state.goal.startWeight;
+    $('#inputTarget').value = state.goal.targetWeight;
+    $('#inputDays').value = state.goal.days;
+    $('#inputDeposit').value = state.goal.deposit;
+    $('#inputNote').value = state.goal.note;
+  }
+  renderPhotoList();
+  refreshUI();
+}
+init();
+
+/* --- Simple persistence defaults --- */
+if(!state.weights.length){
+  // demo starting weight
+  state.weights.push({date:new Date().toISOString(), weight: 85});
+  saveState();
+}
+
+/* --- Simple reward preview update --- */
+['inputDeposit','inputCur','inputTarget'].forEach(id=>{
+  $( '#' + id ).addEventListener('input', ()=>{
+    // --- Simple reward preview update ---
+['inputDeposit','inputCur','inputTarget','inputDays'].forEach(id=>{
+  $('#' + id).addEventListener('input', ()=>{
+    const start = parseFloat($('#inputCur').value) || 0;
+    const target = parseFloat($('#inputTarget').value) || 0;
+    const days = parseInt($('#inputDays').value,10) || 0;
+    const deposit = parseInt($('#inputDeposit').value,10) || 0;
+
+    const rewardEl = $('#rewardPreview');
+
+    if(!start || !target || !days){
+      rewardEl.textContent = '—';
+      return;
+    }
+
+    // Проверка реалистичности (макс 1 кг/неделя)
+    const maxLossPerWeek = 1; // кг/неделя безопасно
+    const maxLoss = maxLossPerWeek * (days/7);
+    const desiredLoss = start - target;
+
+    if(desiredLoss > maxLoss){
+      rewardEl.textContent = `⚠ Цель слишком амбициозна: безопасная потеря за этот срок — ≤${maxLoss.toFixed(1)} кг`;
+      rewardEl.style.color = 'var(--red)';
+    } else {
+      const bonus = Math.round(deposit * 0.1); // демонстрационный бонус
+      rewardEl.textContent = `Депозит: ${deposit} ₸ → бонус при успехе: ${bonus} ₸`;
+      rewardEl.style.color = 'var(--muted)';
+    }
+  });
+});
+
+    const dep = parseInt($('#inputDeposit').value,10) || 0;
+    const start = parseFloat($('#inputCur').value) || 0;
+    const target = parseFloat($('#inputTarget').value) || 0;
+    if(dep>0 && start>0 && target>0 && target<start){
+      const risk = Math.round(dep * 0.1);
+      $('#rewardPreview').textContent = `При успехе: возврат депозита + ~${risk} ₸ бонус (демо).`;
+    } else {
+      $('#rewardPreview').textContent = '—';
+    }
+  });
+});
+
+/* --- FULL RESET ALL DATA --- */
+$('#btnResetAll').addEventListener('click', () => {
+  const ok = confirm(
+    'Полный сброс данных!\n\n' +
+    'Будут удалены:\n' +
+    '• все фотографии\n' +
+    '• цель и прогресс\n' +
+    '• веса\n' +
+    '• профиль\n' +
+    '• кошелёк и история\n' +
+    '• питание\n\n' +
+    'Действие необратимо.'
+  );
+
+  if (!ok) return;
+
+  // полностью очищаем localStorage
+  localStorage.removeItem('fitbet_state');
+  localStorage.removeItem('fitbet_food');
+
+  // пересоздаём чистое состояние
+  state = {
+    goal: null,
+    weights: [],
+    photos: { before: [], after: [] },
+    wallet: { balance: 0, tx: [] },
+    profile: {}
+  };
+
+  saveState();
+  renderPhotoList();
+  refreshUI();
+
+  alert('Все данные успешно сброшены.');
+
+  // возвращаем на главную
+  document.querySelector('.nav-item[data-section="home"]').click();
+});
+
+</script>
+</body>
+</html> 
